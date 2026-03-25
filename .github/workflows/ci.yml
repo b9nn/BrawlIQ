@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  lint-and-build:
+    name: Lint, Type Check & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npx turbo type-check
+
+      - name: Build
+        run: npx turbo build
+
+  python-check:
+    name: Python Lint & Type Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install ML service dependencies
+        run: pip install -r packages/ml-service/requirements.txt
+
+      - name: Install data pipeline dependencies
+        run: pip install -r packages/data-pipeline/requirements.txt
+
+      - name: Check ML service imports
+        run: cd packages/ml-service && python -c "from src.main import app; print('ML service OK')"
+
+      - name: Check data pipeline imports
+        run: cd packages/data-pipeline && python -c "from src.clients.brawlstars import BrawlStarsClient; from src.clients.brawlify import BrawlifyClient; print('Pipeline OK')"

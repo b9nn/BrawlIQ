@@ -1,0 +1,301 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// CORE MATCH DATA
+// ============================================
+
+model Match {
+  matchId         String   @id @map("match_id")
+  battleTime      DateTime @map("battle_time")
+  mode            String
+  mapName         String   @map("map_name")
+  mapId           Int?     @map("map_id")
+  durationSeconds Int?     @map("duration_seconds")
+  matchType       String   @map("match_type")
+  trophyRangeMin  Int?     @map("trophy_range_min")
+  trophyRangeMax  Int?     @map("trophy_range_max")
+  rankTier        String?  @map("rank_tier")
+  seasonId        Int?     @map("season_id")
+  teamABrawlers   String[] @map("team_a_brawlers")
+  teamBBrawlers   String[] @map("team_b_brawlers")
+  teamAWon        Boolean  @map("team_a_won")
+  ingestedAt      DateTime @default(now()) @map("ingested_at")
+
+  players MatchPlayer[]
+  map     Map?          @relation(fields: [mapId], references: [mapId])
+  season  Season?       @relation(fields: [seasonId], references: [seasonId])
+
+  @@index([mode, mapName])
+  @@index([battleTime(sort: Desc)])
+  @@index([seasonId, mode])
+  @@map("matches")
+}
+
+model MatchPlayer {
+  matchId         String  @map("match_id")
+  playerTag       String  @map("player_tag")
+  brawlerId       Int     @map("brawler_id")
+  brawlerName     String  @map("brawler_name")
+  brawlerPower    Int?    @map("brawler_power")
+  brawlerTrophies Int?    @map("brawler_trophies")
+  starPowerId     Int?    @map("star_power_id")
+  gadgetId        Int?    @map("gadget_id")
+  gear1Id         Int?    @map("gear_1_id")
+  gear2Id         Int?    @map("gear_2_id")
+  team            String
+  isStarPlayer    Boolean @default(false) @map("is_star_player")
+
+  match  Match  @relation(fields: [matchId], references: [matchId])
+  player Player @relation(fields: [playerTag], references: [playerTag])
+
+  @@id([matchId, playerTag])
+  @@index([playerTag, matchId])
+  @@index([brawlerId])
+  @@index([brawlerId, starPowerId, gadgetId])
+  @@map("match_players")
+}
+
+// ============================================
+// PLAYER DATA
+// ============================================
+
+model Player {
+  playerTag          String    @id @map("player_tag")
+  name               String?
+  clubTag            String?   @map("club_tag")
+  trophies           Int?
+  highestTrophies    Int?      @map("highest_trophies")
+  expLevel           Int?      @map("exp_level")
+  rankTier           String?   @map("rank_tier")
+  lastSeen           DateTime? @map("last_seen")
+  pollTier           Int       @default(4) @map("poll_tier")
+  nextPollAt         DateTime? @map("next_poll_at")
+  totalMatchesTracked Int      @default(0) @map("total_matches_tracked")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  matchPlayers MatchPlayer[]
+  brawlerStats PlayerBrawlerStats[]
+  user         User?
+
+  @@index([nextPollAt])
+  @@index([pollTier])
+  @@map("players")
+}
+
+model PlayerBrawlerStats {
+  playerTag          String   @map("player_tag")
+  brawlerId          Int      @map("brawler_id")
+  trophies           Int?
+  highestTrophies    Int?     @map("highest_trophies")
+  rank               Int?
+  powerLevel         Int?     @map("power_level")
+  starPowers         Int[]    @map("star_powers")
+  gadgets            Int[]
+  gears              Int[]
+  matchesPlayed      Int      @default(0) @map("matches_played")
+  wins               Int      @default(0)
+  winRate            Float?   @map("win_rate")
+  avgBrawlerTrophies Float?   @map("avg_brawler_trophies")
+  modeStats          Json?    @map("mode_stats")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  player  Player  @relation(fields: [playerTag], references: [playerTag])
+  brawler Brawler @relation(fields: [brawlerId], references: [brawlerId])
+
+  @@id([playerTag, brawlerId])
+  @@map("player_brawler_stats")
+}
+
+// ============================================
+// USER ACCOUNTS
+// ============================================
+
+model User {
+  userId           String    @id @default(uuid()) @map("user_id")
+  email            String?   @unique
+  passwordHash     String?   @map("password_hash")
+  playerTag        String?   @unique @map("player_tag")
+  displayName      String?   @map("display_name")
+  preferences      Json      @default("{}") @map("preferences")
+  subscriptionTier String    @default("free") @map("subscription_tier")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  lastLogin        DateTime? @map("last_login")
+
+  player Player? @relation(fields: [playerTag], references: [playerTag])
+
+  @@map("users")
+}
+
+// ============================================
+// BRAWLER / MAP / MODE METADATA
+// ============================================
+
+model Brawler {
+  brawlerId    Int      @id @map("brawler_id")
+  name         String
+  rarity       String?
+  brawlerClass String?  @map("class")
+  imageUrl     String?  @map("image_url")
+  currentStats Json?    @map("current_stats")
+  statsVersion String?  @map("stats_version")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  starPowers  StarPower[]
+  gadgets     Gadget[]
+  playerStats PlayerBrawlerStats[]
+
+  @@map("brawlers")
+}
+
+model StarPower {
+  starPowerId Int     @id @map("star_power_id")
+  brawlerId   Int     @map("brawler_id")
+  name        String
+  description String?
+  stats       Json?
+
+  brawler Brawler @relation(fields: [brawlerId], references: [brawlerId])
+
+  @@map("star_powers")
+}
+
+model Gadget {
+  gadgetId    Int     @id @map("gadget_id")
+  brawlerId   Int     @map("brawler_id")
+  name        String
+  description String?
+  stats       Json?
+
+  brawler Brawler @relation(fields: [brawlerId], references: [brawlerId])
+
+  @@map("gadgets")
+}
+
+model Gear {
+  gearId      Int     @id @map("gear_id")
+  name        String
+  description String?
+  levelStats  Json?   @map("level_stats")
+
+  @@map("gears")
+}
+
+model Map {
+  mapId       Int     @id @default(autoincrement()) @map("map_id")
+  name        String
+  mode        String
+  imageUrl    String? @map("image_url")
+  environment String?
+  isActive    Boolean @default(true) @map("is_active")
+  mapFeatures Json?   @map("map_features")
+
+  matches   Match[]
+  rotations EventRotation[]
+
+  @@unique([name, mode])
+  @@map("maps")
+}
+
+model EventRotation {
+  rotationId Int      @id @default(autoincrement()) @map("rotation_id")
+  slotName   String?  @map("slot_name")
+  mode       String
+  mapId      Int      @map("map_id")
+  startTime  DateTime @map("start_time")
+  endTime    DateTime @map("end_time")
+  isRanked   Boolean  @default(false) @map("is_ranked")
+
+  map Map @relation(fields: [mapId], references: [mapId])
+
+  @@map("event_rotation")
+}
+
+model Season {
+  seasonId       Int       @id @default(autoincrement()) @map("season_id")
+  name           String?
+  startDate      DateTime  @map("start_date")
+  endDate        DateTime? @map("end_date")
+  patchVersion   String?   @map("patch_version")
+  balanceChanges Json?     @map("balance_changes")
+
+  matches Match[]
+
+  @@map("seasons")
+}
+
+// ============================================
+// META TRACKING
+// ============================================
+
+model MetaSnapshot {
+  snapshotId   Int      @id @default(autoincrement()) @map("snapshot_id")
+  snapshotTime DateTime @map("snapshot_time")
+  timeWindow   String   @map("time_window")
+  mode         String?
+  mapName      String?  @map("map_name")
+  rankTier     String?  @map("rank_tier")
+  seasonId     Int?     @map("season_id")
+  brawlerStats Json     @map("brawler_stats")
+
+  @@index([snapshotTime(sort: Desc)])
+  @@index([mode, mapName, rankTier])
+  @@map("meta_snapshots")
+}
+
+model MetaAlert {
+  alertId     Int      @id @default(autoincrement()) @map("alert_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  alertType   String   @map("alert_type")
+  brawlerId   Int?     @map("brawler_id")
+  mode        String?
+  description String
+  magnitude   Float?
+  isRead      Boolean  @default(false) @map("is_read")
+
+  @@map("meta_alerts")
+}
+
+// ============================================
+// ML MODEL MANAGEMENT
+// ============================================
+
+model MlModel {
+  modelId              String    @id @default(uuid()) @map("model_id")
+  modelType            String    @map("model_type")
+  version              String
+  s3Path               String    @map("s3_path")
+  trainingMatchesCount Int?      @map("training_matches_count")
+  trainingStartDate    DateTime? @map("training_start_date")
+  trainingEndDate      DateTime? @map("training_end_date")
+  metrics              Json?
+  isActive             Boolean   @default(false) @map("is_active")
+  createdAt            DateTime  @default(now()) @map("created_at")
+
+  trainingRuns MlTrainingRun[]
+
+  @@unique([modelType, version])
+  @@map("ml_models")
+}
+
+model MlTrainingRun {
+  runId       String    @id @default(uuid()) @map("run_id")
+  modelType   String    @map("model_type")
+  startedAt   DateTime  @default(now()) @map("started_at")
+  completedAt DateTime? @map("completed_at")
+  status      String    @default("running")
+  config      Json?
+  metrics     Json?
+  modelId     String?   @map("model_id")
+
+  model MlModel? @relation(fields: [modelId], references: [modelId])
+
+  @@map("ml_training_runs")
+}

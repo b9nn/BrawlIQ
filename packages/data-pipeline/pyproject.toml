@@ -1,0 +1,13 @@
+[project]
+name = "brawliq-data-pipeline"
+version = "0.1.0"
+description = "BrawlIQ data collection pipeline"
+requires-python = ">=3.11"
+dependencies = [
+    "aiohttp>=3.11.0",
+    "redis>=5.2.0",
+    "asyncpg>=0.30.0",
+    "python-dotenv>=1.0.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+]

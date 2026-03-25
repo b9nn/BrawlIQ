@@ -1,0 +1,5 @@
+name: brawliq
+runtime: nodejs
+description: BrawlIQ AWS infrastructure
+config:
+  aws:region: us-east-1

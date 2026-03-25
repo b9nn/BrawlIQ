@@ -1,0 +1,26 @@
+{
+  "name": "brawliq",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "type-check": "turbo type-check",
+    "dev:web": "npm run dev -w apps/web",
+    "dev:api": "npm run dev -w packages/api",
+    "clean": "turbo clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.4.0",
+    "typescript": "^5.7.0"
+  },
+  "packageManager": "npm@10.9.3",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
